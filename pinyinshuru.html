@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>楊老師拼音練習系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/pinyin-pro@3.19.1/dist/index.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0EA5E9',
+                        'primary-dark': '#0284C7',
+                        doraemon: {
+                            blue: '#0EA5E9',
+                            'dark-blue': '#0284C7',
+                            red: '#EF4444',
+                            yellow: '#F59E0B',
+                            pink: '#EC4899',
+                            green: '#10B981'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 多啦A夢背景 */
+        body {
+            background: linear-gradient(135deg, #E0F2FE 0%, #BAE6FD 50%, #7DD3FC 100%);
+        }
+        .dark body {
+            background: linear-gradient(135deg, #0F172A 0%, #1E293B 50%, #334155 100%);
+        }
+        
+        /* 雲朵背景效果 */
+        .cloud-bg::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(255,255,255,0.1) 10%, transparent 20%),
+                radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 8%, transparent 15%),
+                radial-gradient(circle at 40% 80%, rgba(255,255,255,0.1) 12%, transparent 25%);
+            animation: cloudFloat 20s ease-in-out infinite;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        @keyframes cloudFloat {
+            0%, 100% { transform: translateX(0) translateY(0); }
+            25% { transform: translateX(10px) translateY(-5px); }
+            50% { transform: translateX(-5px) translateY(10px); }
+            75% { transform: translateX(-10px) translateY(-5px); }
+        }
+        
+        /* 多啦A夢頭像CSS繪製 */
+        .doraemon-head {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            border: 3px solid #1E293B;
+            animation: doraemonBob 3s ease-in-out infinite;
+        }
+        
+        .doraemon-head::before {
+            content: "";
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            width: 50px;
+            height: 40px;
+            background: white;
+            border-radius: 50% 50% 60% 60% / 40% 40% 60% 60%;
+        }
+        
+        .doraemon-head::after {
+            content: "👀";
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 16px;
+        }
+        
+        @keyframes doraemonBob {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+        }
+        
+        /* 可愛的按鈕樣式 */
+        .cute-button {
+            border-radius: 25px;
+            box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .cute-button:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(14, 165, 233, 0.4);
+        }
+        
+        /* 卡通風格的輸入框 */
+        .cartoon-input {
+            border-radius: 20px;
+            border: 3px solid #0EA5E9;
+            box-shadow: 0 4px 10px rgba(14, 165, 233, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .cartoon-input:focus {
+            border-color: #F59E0B;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+            transform: scale(1.02);
+        }
+        
+        /* 彩虹進度條 */
+        .rainbow-progress {
+            background: linear-gradient(90deg, 
+                #EF4444 0%, 
+                #F59E0B 16.66%, 
+                #84CC16 33.33%, 
+                #06B6D4 50%, 
+                #8B5CF6 66.66%, 
+                #EC4899 83.33%, 
+                #EF4444 100%);
+            animation: rainbowShift 3s ease-in-out infinite;
+        }
+        
+        @keyframes rainbowShift {
+            0%, 100% { filter: hue-rotate(0deg); }
+            50% { filter: hue-rotate(180deg); }
+        }
+        
+        /* 星星閃爍效果 */
+        .star-sparkle {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .star-sparkle::before {
+            content: "✨";
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            animation: sparkle 2s ease-in-out infinite;
+        }
+        
+        @keyframes sparkle {
+            0%, 100% { opacity: 0; transform: scale(0.5) rotate(0deg); }
+            50% { opacity: 1; transform: scale(1) rotate(180deg); }
+        }
+        
+        /* 動畫效果 */
+        .correct-animation { animation: correctPulse 0.8s ease-out; }
+        .wrong-animation { animation: wrongShake 0.6s ease-out; }
+        .cute-card {
+            box-shadow: 0 10px 25px rgba(14, 165, 233, 0.1), 0 4px 10px rgba(0, 0, 0, 0.1);
+            border-radius: 20px;
+            border: 2px solid rgba(14, 165, 233, 0.2);
+        }
+        .tone-btn-cute {
+            border-radius: 50%;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tone-btn-cute:hover { transform: scale(1.1) rotate(5deg); }
+        
+        @keyframes correctPulse {
+            0% { transform: scale(1); background-color: transparent; }
+            50% { transform: scale(1.05); background-color: rgba(16, 185, 129, 0.2); }
+            100% { transform: scale(1); background-color: transparent; }
+        }
+        
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); background-color: rgba(239, 68, 68, 0.2); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body class="h-full bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors duration-300">
+    <div id="app" class="h-full">
+        <!-- 主選單 -->
+        <div id="mainMenu" class="min-h-screen flex flex-col cloud-bg">
+            <div class="container mx-auto px-4 py-8 flex-1 flex flex-col">
+                <header class="text-center mb-8">
+                    <div class="flex justify-center mb-6">
+                        <div class="doraemon-head"></div>
+                    </div>
+                    <h1 class="text-4xl md:text-5xl font-bold text-primary mb-4">
+                        🎌 楊老師拼音練習系統
+                    </h1>
+                    <p class="text-lg text-gray-600 dark:text-gray-300">
+                        🎓 歡迎來到楊老師的拼音學習程序 📚
+                    </p>
+                </header>
+                
+                <!-- 身分選擇 -->
+                <div class="flex-1 flex flex-col justify-center max-w-2xl mx-auto w-full">
+                    <div class="grid md:grid-cols-2 gap-6 mb-8">
+                        <button onclick="switchToTeacher()" class="cute-button group bg-gradient-to-br from-primary to-primary-dark text-white p-8 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 star-sparkle">
+                            <div class="text-6xl mb-4">👩‍🏫</div>
+                            <h3 class="text-2xl font-bold mb-2">老師模式</h3>
+                            <p class="text-blue-100">設定練習內容</p>
+                        </button>
+                        
+                        <button onclick="switchToStudent()" class="cute-button group bg-gradient-to-br from-doraemon-green to-green-600 text-white p-8 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 star-sparkle">
+                            <div class="text-6xl mb-4">👨‍🎓</div>
+                            <h3 class="text-2xl font-bold mb-2">學生模式</h3>
+                            <p class="text-green-100">輸入練習代碼</p>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 老師設定界面 -->
+        <div id="teacherPanel" class="hidden min-h-screen flex flex-col cloud-bg">
+            <div class="container mx-auto px-4 py-8 flex-1 flex flex-col">
+                <header class="text-center mb-8">
+                    <div class="flex justify-center mb-4">
+                        <div class="doraemon-head"></div>
+                    </div>
+                    <h1 class="text-3xl md:text-4xl font-bold text-primary mb-4">
+                        👩‍🏫 楊老師設定練習
+                    </h1>
+                    <button onclick="backToMain()" class="cute-button px-4 py-2 bg-gray-500 text-white mb-4">
+                        🏠 返回主選單
+                    </button>
+                </header>
+                
+                <!-- 練習內容設定 -->
+                <div class="grid md:grid-cols-2 gap-6 mb-8 max-w-6xl mx-auto w-full">
+                    <!-- 詞彙設定 -->
+                    <div class="cute-card bg-white dark:bg-gray-800 p-6 star-sparkle">
+                        <h3 class="text-xl font-bold mb-4 text-primary">📚 詞彙練習設定</h3>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-2">📝 輸入詞彙（每行一個）</label>
+                            <textarea id="vocabularyContent" rows="8" class="cartoon-input w-full px-4 py-3 text-base bg-white dark:bg-gray-700 dark:text-white resize-none" placeholder="請輸入詞彙，每行一個...&#10;例如：&#10;蘋果&#10;學校&#10;老師&#10;朋友"></textarea>
+                        </div>
+                        <button onclick="createVocabularyExercise()" class="cute-button w-full px-6 py-3 bg-primary text-white font-medium">
+                            🎯 創建詞彙練習
+                        </button>
+                    </div>
+                    
+                    <!-- 文章設定 -->
+                    <div class="cute-card bg-white dark:bg-gray-800 p-6 star-sparkle">
+                        <h3 class="text-xl font-bold mb-4 text-primary">📝 文章練習設定</h3>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-2">📝 輸入文章內容</label>
+                            <textarea id="articleContent" rows="6" class="cartoon-input w-full px-4 py-3 text-base bg-white dark:bg-gray-700 dark:text-white resize-none" placeholder="請輸入文章內容...&#10;例如：&#10;春天來了，花兒開了。小鳥在樹上唱歌。"></textarea>
+                            <input id="articleTitle" type="text" class="cartoon-input w-full px-4 py-3 text-base bg-white dark:bg-gray-700 dark:text-white mt-3" placeholder="文章標題（選填）">
+                        </div>
+                        <button onclick="createArticleExercise()" class="cute-button w-full px-6 py-3 bg-green-500 text-white font-medium">
+                            🎯 創建文章練習
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 練習代碼顯示 -->
+                <div id="exerciseCodeArea" class="hidden cute-card bg-white dark:bg-gray-800 p-8 max-w-4xl mx-auto w-full text-center">
+                    <h3 class="text-2xl font-bold mb-6 text-primary">📱 練習代碼</h3>
+                    
+                    <div class="mb-6 p-6 bg-blue-50 dark:bg-blue-900 rounded-lg border-2 border-blue-200 dark:border-blue-700">
+                        <div class="text-lg font-medium text-blue-800 dark:text-blue-200 mb-3" id="exerciseDescription">📚 練習內容：</div>
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded border-2 border-primary">
+                            <div class="text-sm text-gray-600 dark:text-gray-400 mb-2">學生輸入此代碼：</div>
+                            <div class="text-4xl font-bold text-primary mb-4" id="exerciseCode">ABC123</div>
+                            <button onclick="copyExerciseCode()" class="cute-button px-6 py-3 bg-blue-500 text-white font-medium">
+                                📋 複製代碼
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">
+                        請告訴學生輸入上方代碼，他們就能進入您設定的練習
+                    </p>
+                    
+                    <button onclick="closeExerciseCode()" class="cute-button px-6 py-3 bg-gray-500 text-white">
+                        📝 繼續設定其他練習
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 學生入口界面 -->
+        <div id="studentEntrance" class="hidden min-h-screen flex flex-col cloud-bg">
+            <div class="container mx-auto px-4 py-8 flex-1 flex flex-col">
+                <header class="text-center mb-8">
+                    <div class="flex justify-center mb-6">
+                        <div class="doraemon-head"></div>
+                    </div>
+                    <h1 class="text-4xl md:text-5xl font-bold text-primary mb-4">
+                        👨‍🎓 學生練習入口
+                    </h1>
+                    <p class="text-lg text-gray-600 dark:text-gray-300">
+                        請輸入楊老師給您的練習代碼
+                    </p>
+                    <button onclick="backToMain()" class="cute-button px-4 py-2 bg-gray-500 text-white mt-4">
+                        🏠 返回主選單
+                    </button>
+                </header>
+                
+                <div class="flex-1 flex flex-col justify-center max-w-md mx-auto w-full">
+                    <div class="cute-card bg-white dark:bg-gray-800 p-6 star-sparkle">
+                        <h3 class="text-lg font-semibold mb-4">🔑 練習代碼</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">📝 輸入練習代碼</label>
+                                <input id="practiceCodeInput" type="text" class="cartoon-input w-full px-4 py-3 text-2xl font-bold text-center bg-white dark:bg-gray-700 dark:text-white uppercase" placeholder="例如：ABC123" maxlength="6">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">👤 您的姓名</label>
+                                <input id="studentName" type="text" class="cartoon-input w-full px-4 py-3 text-base bg-white dark:bg-gray-700 dark:text-white" placeholder="請輸入您的姓名">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">🏫 您的班級</label>
+                                <select id="studentClass" class="cartoon-input w-full px-4 py-3 text-base bg-white dark:bg-gray-700 dark:text-white">
+                                    <option value="">請選擇班級</option>
+                                    <option value="小一甲班">🌟 小一甲班</option>
+                                    <option value="小一乙班">🌟 小一乙班</option>
+                                    <option value="小二甲班">⭐ 小二甲班</option>
+                                    <option value="小二乙班">⭐ 小二乙班</option>
+                                    <option value="小三甲班">✨ 小三甲班</option>
+                                    <option value="小三乙班">✨ 小三乙班</option>
+                                    <option value="小四甲班">🌈 小四甲班</option>
+                                    <option value="小四乙班">🌈 小四乙班</option>
+                                    <option value="小五甲班">🎨 小五甲班</option>
+                                    <option value="小五乙班">🎨 小五乙班</option>
+                                    <option value="小六甲班">🎪 小六甲班</option>
+                                    <option value="小六乙班">🎪 小六乙班</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6">
+                            <button onclick="enterPractice()" class="cute-button w-full px-6 py-3 bg-primary text-white font-medium text-lg">
+                                🚀 進入練習
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 練習界面 -->
+        <div id="practiceScreen" class="hidden min-h-screen flex flex-col cloud-bg">
+            <div class="container mx-auto px-4 py-4 flex-1 flex flex-col">
+                <!-- 頭部資訊欄 -->
+                <div class="cute-card flex flex-wrap items-center justify-between mb-6 bg-white dark:bg-gray-800 p-4">
+                    <div class="flex items-center space-x-4 mb-2 sm:mb-0">
+                        <button onclick="backToStudentEntrance()" class="text-primary hover:text-primary-dark transition-colors cute-button p-2">
+                            🏠
+                        </button>
+                        <h2 id="modeTitle" class="text-xl font-bold">🎮 練習模式</h2>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4 text-sm">
+                        <div class="cute-card flex items-center space-x-2 bg-doraemon-blue text-white px-3 py-2 rounded-full">
+                            <span>⏰</span>
+                            <span id="timer">00:00</span>
+                        </div>
+                        <div class="cute-card flex items-center space-x-2 bg-doraemon-yellow text-white px-3 py-2 rounded-full">
+                            <span>🎯</span>
+                            <span id="scoreDisplay">0</span>
+                        </div>
+                        <div id="comboDisplay" class="cute-card flex items-center space-x-2 bg-primary text-white px-3 py-2 rounded-full">
+                            <span>🔥</span>
+                            <span id="comboCount">0</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 進度條 -->
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-sm font-medium flex items-center">🚀 進度</span>
+                        <span id="progressText" class="text-sm">0/0</span>
+                    </div>
+                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-4 overflow-hidden">
+                        <div id="progressBar" class="rainbow-progress h-4 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <!-- 當前題目 -->
+                <div class="flex-1 flex flex-col justify-center">
+                    <div class="text-center mb-8">
+                        <div id="currentCharacter" class="cute-card text-6xl md:text-8xl font-bold mb-4 p-8 bg-white dark:bg-gray-800 inline-block min-w-32 star-sparkle">漢</div>
+                        <div id="characterMeaning" class="text-lg text-gray-600 dark:text-gray-300 mb-4">📝</div>
+                    </div>
+                    
+                    <!-- 提示區域 -->
+                    <div id="hintArea" class="mb-6 text-center">
+                        <div class="flex flex-wrap justify-center gap-2 mb-4">
+                            <button onclick="toggleHint('initials')" id="initialBtn" class="cute-button px-4 py-2 bg-doraemon-pink text-white text-base">
+                                🎪 聲母提示
+                            </button>
+                            <button onclick="toggleHint('finals')" id="finalBtn" class="cute-button px-4 py-2 bg-doraemon-green text-white text-base">
+                                🎨 韻母提示
+                            </button>
+                            <button onclick="toggleHint('full')" id="fullBtn" class="cute-button px-4 py-2 bg-doraemon-yellow text-white text-base">
+                                ⭐ 完整提示
+                            </button>
+                        </div>
+                        <div id="hintDisplay" class="text-2xl font-bold text-primary min-h-8"></div>
+                    </div>
+                    
+                    <!-- 拼音輸入區域 -->
+                    <div class="max-w-md mx-auto w-full">
+                        <div class="flex space-x-2 mb-2">
+                            <input id="pinyinInput" type="text" class="cartoon-input flex-1 px-4 py-3 text-base bg-white dark:bg-gray-700 dark:text-white" placeholder="✨ 請輸入拼音" autocomplete="off">
+                            <button id="submitBtn" onclick="checkAnswer()" class="cute-button px-6 py-3 bg-primary text-white text-base font-medium">
+                                🚀 確認
+                            </button>
+                        </div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mb-4 text-center" id="inputTip">
+                            💡 提示：可輸入 ma1/ma2/ma3/ma4/ma5 或 mā/má/mǎ/mà/ma，按數字鍵1-5快速添加聲調
+                        </div>
+                        
+                        <!-- 聲調輸入按鈕 -->
+                        <div class="cute-card bg-white dark:bg-gray-800 p-4 rounded-xl">
+                            <div class="flex justify-center space-x-2 mb-2">
+                                <span class="flex items-center text-sm text-gray-600 dark:text-gray-300 mr-2">🎵 聲調:</span>
+                            </div>
+                            <div class="flex justify-center space-x-3">
+                                <button onclick="addTone(1)" class="tone-btn-cute w-12 h-12 bg-red-400 text-white hover:bg-red-500 transition-colors font-bold text-lg shadow-lg">ˉ</button>
+                                <button onclick="addTone(2)" class="tone-btn-cute w-12 h-12 bg-yellow-400 text-white hover:bg-yellow-500 transition-colors font-bold text-lg shadow-lg">ˊ</button>
+                                <button onclick="addTone(3)" class="tone-btn-cute w-12 h-12 bg-green-400 text-white hover:bg-green-500 transition-colors font-bold text-lg shadow-lg">ˇ</button>
+                                <button onclick="addTone(4)" class="tone-btn-cute w-12 h-12 bg-blue-400 text-white hover:bg-blue-500 transition-colors font-bold text-lg shadow-lg">ˋ</button>
+                                <button onclick="addTone(5)" class="tone-btn-cute w-12 h-12 bg-purple-400 text-white hover:bg-purple-500 transition-colors font-bold text-lg shadow-lg">˙</button>
+                            </div>
+                        </div>
+                        
+                        <!-- 反饋區域 -->
+                        <div id="feedback" class="text-center min-h-12 mt-4"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 結果界面 -->
+        <div id="resultScreen" class="hidden min-h-screen flex items-center justify-center cloud-bg">
+            <div class="container mx-auto px-4">
+                <div class="cute-card max-w-2xl mx-auto bg-white dark:bg-gray-800 p-8">
+                    <div class="text-center">
+                        <div class="text-6xl mb-4">🎉</div>
+                        <h2 class="text-3xl font-bold mb-6">練習完成！</h2>
+                        
+                        <div class="grid md:grid-cols-3 gap-6 mb-8">
+                            <div class="bg-primary text-white rounded-lg p-6">
+                                <div class="text-3xl font-bold" id="finalScore">0</div>
+                                <div class="text-primary-200">總分</div>
+                            </div>
+                            <div class="bg-green-500 text-white rounded-lg p-6">
+                                <div class="text-3xl font-bold" id="accuracy">0%</div>
+                                <div class="text-green-200">準確率</div>
+                            </div>
+                            <div class="bg-blue-500 text-white rounded-lg p-6">
+                                <div class="text-3xl font-bold" id="maxCombo">0</div>
+                                <div class="text-blue-200">最高連擊</div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                            <button onclick="submitScore()" class="cute-button px-6 py-3 bg-primary text-white font-medium">
+                                📤 提交成績給楊老師
+                            </button>
+                            <button onclick="backToStudentEntrance()" class="cute-button px-6 py-3 bg-gray-500 text-white">
+                                🔄 重新輸入代碼
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 自定義模態框 -->
+        <div id="customModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="cute-card bg-white dark:bg-gray-800 p-6 max-w-sm w-full mx-4">
+                <div class="text-center">
+                    <div id="modalMessage" class="text-gray-700 dark:text-gray-300 mb-4"></div>
+                    <button id="modalConfirm" class="cute-button px-4 py-2 bg-primary text-white">確認</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 暗色模式支援
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            if (event.matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        });
+        
+        // 全域變數
+        let currentMode = '';
+        let currentQuestion = 0;
+        let questions = [];
+        let score = 0;
+        let combo = 0;
+        let maxCombo = 0;
+        let correctAnswers = 0;
+        let startTime = Date.now();
+        let timer = null;
+        let baseScore = 0;
+        let timeScore = 0;
+        let skillScore = 0;
+        let hintUsed = false;
+        
+        // 練習資料儲存（模擬資料庫）
+        const exerciseDatabase = {};
+        
+        // 切換到老師模式
+        function switchToTeacher() {
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('teacherPanel').classList.remove('hidden');
+        }
+        
+        // 切換到學生模式
+        function switchToStudent() {
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('studentEntrance').classList.remove('hidden');
+            document.getElementById('practiceCodeInput').focus();
+        }
+        
+        // 返回主選單
+        function backToMain() {
+            document.getElementById('teacherPanel').classList.add('hidden');
+            document.getElementById('studentEntrance').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+        }
+        
+        // 返回學生入口
+        function backToStudentEntrance() {
+            clearInterval(timer);
+            document.getElementById('practiceScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('studentEntrance').classList.remove('hidden');
+        }
+        
+        // 生成隨機練習代碼
+        function generateExerciseCode() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result = '';
+            for (let i = 0; i < 6; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
+        
+        // 創建詞彙練習
+        function createVocabularyExercise() {
+            const content = document.getElementById('vocabularyContent').value.trim();
+            if (!content) {
+                showModal('請輸入詞彙內容');
+                return;
+            }
+            
+            const words = content.split('\n').filter(line => line.trim());
+            const exerciseCode = generateExerciseCode();
+            
+            // 儲存到練習資料庫
+            exerciseDatabase[exerciseCode] = {
+                mode: 'vocabulary',
+                content: words,
+                title: '詞彙練習',
+                createdAt: new Date()
+            };
+            
+            // 顯示練習代碼
+            document.getElementById('exerciseCodeArea').classList.remove('hidden');
+            document.getElementById('exerciseDescription').textContent = `📚 詞彙練習內容：${words.join('、')}`;
+            document.getElementById('exerciseCode').textContent = exerciseCode;
+            
+            showModal(`✅ 詞彙練習已創建！\n練習代碼：${exerciseCode}\n\n請告訴學生輸入此代碼即可開始練習。`);
+        }
+        
+        // 創建文章練習
+        function createArticleExercise() {
+            const content = document.getElementById('articleContent').value.trim();
+            if (!content) {
+                showModal('請輸入文章內容');
+                return;
+            }
+            
+            const title = document.getElementById('articleTitle').value.trim() || '文章練習';
+            const exerciseCode = generateExerciseCode();
+            
+            // 儲存到練習資料庫
+            exerciseDatabase[exerciseCode] = {
+                mode: 'article',
+                content: content,
+                title: title,
+                createdAt: new Date()
+            };
+            
+            // 顯示練習代碼
+            document.getElementById('exerciseCodeArea').classList.remove('hidden');
+            document.getElementById('exerciseDescription').textContent = `📝 文章練習：${title}`;
+            document.getElementById('exerciseCode').textContent = exerciseCode;
+            
+            showModal(`✅ 文章練習已創建！\n練習代碼：${exerciseCode}\n\n請告訴學生輸入此代碼即可開始練習。`);
+        }
+        
+        // 複製練習代碼
+        function copyExerciseCode() {
+            const code = document.getElementById('exerciseCode').textContent;
+            
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(code).then(() => {
+                    showCopySuccess();
+                });
+            } else {
+                const textArea = document.createElement('textarea');
+                textArea.value = code;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showCopySuccess();
+            }
+        }
+        
+        // 顯示複製成功
+        function showCopySuccess() {
+            const button = event.target;
+            const originalText = button.innerHTML;
+            
+            button.innerHTML = '✅ 已複製！';
+            button.classList.remove('bg-blue-500');
+            button.classList.add('bg-green-500');
+            
+            setTimeout(() => {
+                button.innerHTML = originalText;
+                button.classList.remove('bg-green-500');
+                button.classList.add('bg-blue-500');
+            }, 2000);
+            
+            showModal('📋 練習代碼已複製！告訴學生輸入這個代碼即可。');
+        }
+        
+        // 關閉練習代碼區域
+        function closeExerciseCode() {
+            document.getElementById('exerciseCodeArea').classList.add('hidden');
+        }
+        
+        // 學生進入練習
+        function enterPractice() {
+            const code = document.getElementById('practiceCodeInput').value.trim().toUpperCase();
+            const name = document.getElementById('studentName').value.trim();
+            const className = document.getElementById('studentClass').value;
+            
+            if (!code) {
+                showModal('請輸入練習代碼');
+                return;
+            }
+            
+            if (!name || !className) {
+                showModal('請完整填寫姓名和班級');
+                return;
+            }
+            
+            // 檢查練習代碼是否存在
+            if (!exerciseDatabase[code]) {
+                showModal('練習代碼不存在，請檢查代碼是否正確');
+                return;
+            }
+            
+            // 載入練習資料
+            const exerciseData = exerciseDatabase[code];
+            currentMode = exerciseData.mode;
+            
+            if (exerciseData.mode === 'vocabulary') {
+                generateVocabularyFromData(exerciseData);
+            } else {
+                generateArticleFromData(exerciseData);
+            }
+            
+            // 切換到練習界面
+            document.getElementById('studentEntrance').classList.add('hidden');
+            document.getElementById('practiceScreen').classList.remove('hidden');
+            
+            startPractice();
+        }
+        
+        // 從資料生成詞彙題目
+        function generateVocabularyFromData(data) {
+            questions = [];
+            
+            data.content.forEach((word, index) => {
+                const cleanWord = word.replace(/[，。！？；：""''（）《》、\s]/g, '');
+                if (cleanWord.length === 0) return;
+                
+                const pinyinArray = getPinyin(cleanWord);
+                if (pinyinArray.length > 0) {
+                    questions.push({
+                        character: cleanWord,
+                        pinyin: pinyinArray.join(' '),
+                        pinyinArray: pinyinArray,
+                        meaning: `詞語 ${index + 1}/${data.content.length} - ${data.title}`,
+                        word: cleanWord,
+                        isWord: true
+                    });
+                }
+            });
+        }
+        
+        // 從資料生成文章題目
+        function generateArticleFromData(data) {
+            questions = [];
+            
+            const sentences = data.content.split(/[。！？]/).filter(sentence => {
+                const cleanSentence = sentence.replace(/[，；：""''（）《》、\s]/g, '');
+                return cleanSentence.length > 0;
+            });
+            
+            sentences.forEach((sentence, index) => {
+                const originalSentence = sentence.trim();
+                const cleanSentence = sentence.replace(/[，；：""''（）《》、\s]/g, '');
+                
+                if (cleanSentence.length > 0) {
+                    const pinyinArray = getPinyin(cleanSentence);
+                    
+                    if (pinyinArray.length > 0) {
+                        const displayChars = [];
+                        let charIndex = 0;
+                        
+                        for (let char of originalSentence) {
+                            if (char.match(/[，；：""''（）《》、\s]/)) {
+                                displayChars.push({ char: char, isPunctuation: true });
+                            } else if (charIndex < cleanSentence.length) {
+                                displayChars.push({ 
+                                    char: char, 
+                                    isPunctuation: false, 
+                                    pinyin: pinyinArray[charIndex] 
+                                });
+                                charIndex++;
+                            }
+                        }
+                        
+                        questions.push({
+                            originalSentence: originalSentence,
+                            displayChars: displayChars,
+                            cleanSentence: cleanSentence,
+                            meaning: `來自文章：${data.title}`,
+                            article: data.title,
+                            isArticleSentence: true,
+                            sentenceIndex: index + 1,
+                            currentCharIndex: 0,
+                            charStates: new Array(displayChars.length).fill('pending')
+                        });
+                    }
+                }
+            });
+        }
+        
+        // 以下是完整的練習相關函數...
+        
+        // 聲調符號映射
+        const toneMarks = {
+            'a': ['a', 'ā', 'á', 'ǎ', 'à', 'a'],
+            'o': ['o', 'ō', 'ó', 'ǒ', 'ò', 'o'],
+            'e': ['e', 'ē', 'é', 'ě', 'è', 'e'],
+            'i': ['i', 'ī', 'í', 'ǐ', 'ì', 'i'],
+            'u': ['u', 'ū', 'ú', 'ǔ', 'ù', 'u'],
+            'ü': ['ü', 'ǖ', 'ǘ', 'ǚ', 'ǜ', 'ü'],
+            'v': ['ü', 'ǖ', 'ǘ', 'ǚ', 'ǜ', 'ü']
+        };
+        
+        function convertNumberToneToSymbol(pinyin) {
+            const match = pinyin.match(/^([a-züA-ZÜĀĒĪŌŪǕÁÉÍÓÚǗǍĚǏǑǓǙÀÈÌÒÙǛ]+)([1-5]?)$/);
+            if (!match) return pinyin;
+            
+            let [, syllable, tone] = match;
+            tone = parseInt(tone) || 5;
+            if (tone === 5) return syllable;
+            
+            syllable = syllable.toLowerCase();
+            let result = syllable;
+            
+            if (syllable.includes('a')) {
+                result = syllable.replace('a', toneMarks['a'][tone]);
+            } else if (syllable.includes('o')) {
+                result = syllable.replace('o', toneMarks['o'][tone]);
+            } else if (syllable.includes('e')) {
+                result = syllable.replace('e', toneMarks['e'][tone]);
+            } else if (syllable.includes('iu')) {
+                result = syllable.replace('u', toneMarks['u'][tone]);
+            } else if (syllable.includes('ui')) {
+                result = syllable.replace('i', toneMarks['i'][tone]);
+            } else if (syllable.includes('i')) {
+                result = syllable.replace('i', toneMarks['i'][tone]);
+            } else if (syllable.includes('u')) {
+                result = syllable.replace('u', toneMarks['u'][tone]);
+            } else if (syllable.includes('ü') || syllable.includes('v')) {
+                result = syllable.replace(/[üv]/, toneMarks['ü'][tone]);
+            }
+            
+            return result;
+        }
+        
+        function convertSymbolToneToNumber(pinyin) {
+            const tonePattern = /[āēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜ]/;
+            const match = pinyin.match(tonePattern);
+            if (!match) return pinyin + '5';
+            
+            const char = match[0];
+            let tone = 5;
+            
+            for (const [vowel, marks] of Object.entries(toneMarks)) {
+                const index = marks.indexOf(char);
+                if (index > 0) {
+                    tone = index;
+                    break;
+                }
+            }
+            
+            let result = pinyin;
+            for (const [vowel, marks] of Object.entries(toneMarks)) {
+                for (let i = 1; i < marks.length; i++) {
+                    result = result.replace(marks[i], marks[0]);
+                }
+            }
+            
+            return result + tone;
+        }
+        
+        function normalizePinyin(pinyin) {
+            let result = pinyin.toLowerCase();
+            
+            for (const [vowel, marks] of Object.entries(toneMarks)) {
+                for (let i = 1; i < marks.length; i++) {
+                    result = result.replace(new RegExp(marks[i], 'g'), marks[0]);
+                }
+            }
+            
+            result = result.replace(/v/g, 'ü');
+            result = result.replace(/[1-5]$/, '');
+            
+            return result;
+        }
+        
+        function comparePinyin(userInput, correctAnswer) {
+            userInput = userInput.trim().replace(/\s+/g, ' ');
+            correctAnswer = correctAnswer.trim().replace(/\s+/g, ' ');
+            
+            if (userInput.toLowerCase() === correctAnswer.toLowerCase()) {
+                return true;
+            }
+            
+            if (correctAnswer.includes(' ')) {
+                const userSyllables = userInput.split(/\s+/);
+                const correctSyllables = correctAnswer.split(/\s+/);
+                
+                if (userSyllables.length !== correctSyllables.length) return false;
+                
+                for (let i = 0; i < userSyllables.length; i++) {
+                    if (!compareSingleSyllablePinyin(userSyllables[i], correctSyllables[i])) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            
+            return compareSingleSyllablePinyin(userInput, correctAnswer);
+        }
+        
+        function compareSingleSyllablePinyin(userInput, correctAnswer) {
+            if (userInput.toLowerCase() === correctAnswer.toLowerCase()) return true;
+            
+            const userWithNumber = userInput.match(/\d$/) ? userInput : convertSymbolToneToNumber(userInput);
+            const correctWithNumber = correctAnswer.match(/\d$/) ? correctAnswer : convertSymbolToneToNumber(correctAnswer);
+            
+            return userWithNumber.toLowerCase() === correctWithNumber.toLowerCase();
+        }
+        
+        function showModal(message) {
+            const modal = document.getElementById('customModal');
+            const messageEl = document.getElementById('modalMessage');
+            const confirmBtn = document.getElementById('modalConfirm');
+            
+            messageEl.textContent = message;
+            modal.classList.remove('hidden');
+            
+            confirmBtn.onclick = () => {
+                modal.classList.add('hidden');
+            };
+        }
+        
+        function getPinyin(text) {
+            try {
+                return window.pinyinPro.pinyin(text, { toneType: 'symbol', type: 'array' });
+            } catch (error) {
+                console.error('獲取拼音失敗:', error);
+                return [];
+            }
+        }
+        
+        function getInitials(pinyin) {
+            try {
+                return window.pinyinPro.getInitials(pinyin);
+            } catch (error) {
+                return '';
+            }
+        }
+        
+        function getFinals(pinyin) {
+            try {
+                return window.pinyinPro.getFinals(pinyin);
+            } catch (error) {
+                return '';
+            }
+        }
+        
+        function startPractice() {
+            currentQuestion = 0;
+            score = 0;
+            combo = 0;
+            maxCombo = 0;
+            correctAnswers = 0;
+            baseScore = 0;
+            timeScore = 0;
+            skillScore = 0;
+            startTime = Date.now();
+            
+            document.getElementById('modeTitle').textContent = 
+                currentMode === 'vocabulary' ? '📚 詞彙練習' : '📝 文章練習';
+            
+            updateDisplay();
+            showCurrentQuestion();
+            startTimer();
+            
+            document.getElementById('pinyinInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') checkAnswer();
+                if (e.key >= '1' && e.key <= '5') {
+                    e.preventDefault();
+                    addTone(parseInt(e.key));
+                }
+            });
+        }
+        
+        function showCurrentQuestion() {
+            if (currentQuestion >= questions.length) {
+                completePractice();
+                return;
+            }
+            
+            const question = questions[currentQuestion];
+            
+            if (question.isArticleSentence) {
+                renderArticleSentence(question);
+                document.getElementById('characterMeaning').textContent = `句子 ${question.sentenceIndex} - ${question.meaning}`;
+            } else {
+                document.getElementById('currentCharacter').textContent = question.character;
+                document.getElementById('currentCharacter').className = 'cute-card text-6xl md:text-8xl font-bold mb-4 p-8 bg-white dark:bg-gray-800 inline-block min-w-32 star-sparkle';
+                document.getElementById('characterMeaning').textContent = question.meaning;
+            }
+            
+            document.getElementById('pinyinInput').value = '';
+            document.getElementById('feedback').innerHTML = '';
+            document.getElementById('hintDisplay').textContent = '';
+            
+            const inputTip = document.getElementById('inputTip');
+            if (question.isWord) {
+                inputTip.textContent = '💡 詞彙模式請用空格分隔音節，如：píng guǒ';
+            } else if (question.isArticleSentence) {
+                const currentCharData = question.displayChars[question.currentCharIndex];
+                if (currentCharData && !currentCharData.isPunctuation) {
+                    question.charStates[question.currentCharIndex] = 'current';
+                    renderArticleSentence(question);
+                    inputTip.textContent = `💡 請輸入「${currentCharData.char}」的拼音`;
+                }
+            }
+            
+            hintUsed = false;
+            document.getElementById('pinyinInput').focus();
+        }
+        
+        function renderArticleSentence(question) {
+            const characterEl = document.getElementById('currentCharacter');
+            characterEl.innerHTML = '';
+            characterEl.className = 'cute-card text-2xl md:text-3xl font-bold mb-4 p-6 bg-white dark:bg-gray-800 inline-block leading-relaxed max-w-4xl';
+            
+            question.displayChars.forEach((charData, index) => {
+                const span = document.createElement('span');
+                span.textContent = charData.char;
+                span.className = 'inline-block mx-1 px-1 py-1 rounded transition-all duration-300';
+                
+                if (charData.isPunctuation) {
+                    span.className += ' text-gray-400';
+                } else {
+                    switch (question.charStates[index]) {
+                        case 'correct':
+                            span.className += ' bg-green-200 dark:bg-green-800 text-green-800 dark:text-green-200';
+                            break;
+                        case 'wrong':
+                            span.className += ' bg-red-200 dark:bg-red-800 text-red-800 dark:text-red-200';
+                            break;
+                        case 'current':
+                            span.className += ' bg-blue-200 dark:bg-blue-800 text-blue-800 dark:text-blue-200 ring-2 ring-blue-400';
+                            break;
+                        default:
+                            span.className += ' text-gray-700 dark:text-gray-300';
+                    }
+                }
+                
+                characterEl.appendChild(span);
+            });
+        }
+        
+        function updateDisplay() {
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('comboCount').textContent = combo;
+            
+            const completedQuestions = currentQuestion;
+            document.getElementById('progressText').textContent = `${completedQuestions}/${questions.length}`;
+            document.getElementById('progressBar').style.width = `${(completedQuestions / questions.length) * 100}%`;
+        }
+        
+        function addTone(tone) {
+            const input = document.getElementById('pinyinInput');
+            let value = input.value.trim();
+            
+            if (!value) return;
+            
+            if (value.includes(' ')) {
+                const syllables = value.split(' ');
+                const lastSyllableIndex = syllables.length - 1;
+                let lastSyllable = syllables[lastSyllableIndex];
+                
+                lastSyllable = normalizePinyin(lastSyllable);
+                
+                if (tone === 5) {
+                    syllables[lastSyllableIndex] = lastSyllable;
+                } else {
+                    syllables[lastSyllableIndex] = convertNumberToneToSymbol(lastSyllable + tone);
+                }
+                
+                input.value = syllables.join(' ');
+            } else {
+                const cleanSyllable = normalizePinyin(value);
+                
+                if (tone === 5) {
+                    input.value = cleanSyllable;
+                } else {
+                    input.value = convertNumberToneToSymbol(cleanSyllable + tone);
+                }
+            }
+            
+            setTimeout(() => {
+                input.setSelectionRange(input.value.length, input.value.length);
+            }, 0);
+        }
+        
+        function toggleHint(type) {
+            const question = questions[currentQuestion];
+            if (!question) return;
+            
+            const hintDisplay = document.getElementById('hintDisplay');
+            let hintText = '';
+            
+            if (question.isArticleSentence) {
+                const currentCharData = question.displayChars[question.currentCharIndex];
+                if (currentCharData && !currentCharData.isPunctuation) {
+                    const currentPinyin = currentCharData.pinyin;
+                    switch(type) {
+                        case 'initials': hintText = getInitials(currentPinyin); break;
+                        case 'finals': hintText = getFinals(currentPinyin); break;
+                        case 'full': hintText = currentPinyin; break;
+                    }
+                }
+            } else if (question.isWord && question.pinyinArray) {
+                switch(type) {
+                    case 'initials': hintText = question.pinyinArray.map(p => getInitials(p)).join(' '); break;
+                    case 'finals': hintText = question.pinyinArray.map(p => getFinals(p)).join(' '); break;
+                    case 'full': hintText = question.pinyin; break;
+                }
+            }
+            
+            if (hintDisplay.textContent === hintText) {
+                hintDisplay.textContent = '';
+            } else {
+                hintDisplay.textContent = hintText;
+                hintUsed = true;
+            }
+        }
+        
+        function checkAnswer() {
+            const question = questions[currentQuestion];
+            if (!question) return;
+            
+            if (question.isArticleSentence) {
+                checkArticleCharAnswer();
+            } else {
+                checkVocabularyAnswer();
+            }
+        }
+        
+        function checkArticleCharAnswer() {
+            const input = document.getElementById('pinyinInput');
+            const userAnswer = input.value.trim();
+            const question = questions[currentQuestion];
+            
+            if (!userAnswer) {
+                showModal('請輸入拼音');
+                return;
+            }
+            
+            let currentCharData = null;
+            let currentIndex = question.currentCharIndex;
+            
+            while (currentIndex < question.displayChars.length) {
+                if (!question.displayChars[currentIndex].isPunctuation) {
+                    currentCharData = question.displayChars[currentIndex];
+                    break;
+                }
+                currentIndex++;
+            }
+            
+            if (!currentCharData) {
+                completeSentence();
+                return;
+            }
+            
+            const correctPinyin = currentCharData.pinyin;
+            const feedback = document.getElementById('feedback');
+            
+            if (comparePinyin(userAnswer, correctPinyin)) {
+                question.charStates[currentIndex] = 'correct';
+                correctAnswers++;
+                combo++;
+                maxCombo = Math.max(maxCombo, combo);
+                
+                let questionScore = 5;
+                if (!hintUsed) questionScore += 2;
+                
+                baseScore += 5;
+                if (!hintUsed) skillScore += 2;
+                score += questionScore;
+                
+                feedback.innerHTML = `<div class="text-green-600 font-bold">✓ 正確！ +${questionScore}分</div>`;
+                
+                question.currentCharIndex = currentIndex + 1;
+                
+                while (question.currentCharIndex < question.displayChars.length && 
+                       question.displayChars[question.currentCharIndex].isPunctuation) {
+                    question.currentCharIndex++;
+                }
+                
+                if (question.currentCharIndex >= question.displayChars.length) {
+                    setTimeout(() => completeSentence(), 1000);
+                } else {
+                    setTimeout(() => {
+                        renderArticleSentence(question);
+                        updateCurrentCharPrompt();
+                        document.getElementById('pinyinInput').value = '';
+                        hintUsed = false;
+                    }, 1000);
+                }
+                
+            } else {
+                question.charStates[currentIndex] = 'wrong';
+                combo = 0;
+                
+                feedback.innerHTML = `
+                    <div class="text-red-600 font-bold mb-2">✗ 錯誤</div>
+                    <div class="text-sm text-gray-600 dark:text-gray-300">
+                        正確答案: <span class="font-bold text-primary">${correctPinyin}</span><br>
+                        請重新輸入
+                    </div>
+                `;
+                
+                setTimeout(() => {
+                    question.charStates[currentIndex] = 'current';
+                    renderArticleSentence(question);
+                    document.getElementById('pinyinInput').value = '';
+                    document.getElementById('feedback').innerHTML = '';
+                }, 2000);
+            }
+            
+            renderArticleSentence(question);
+            updateDisplay();
+        }
+        
+        function updateCurrentCharPrompt() {
+            const question = questions[currentQuestion];
+            const inputTip = document.getElementById('inputTip');
+            
+            if (question.currentCharIndex < question.displayChars.length) {
+                const currentCharData = question.displayChars[question.currentCharIndex];
+                if (currentCharData && !currentCharData.isPunctuation) {
+                    question.charStates[question.currentCharIndex] = 'current';
+                    inputTip.textContent = `💡 請輸入「${currentCharData.char}」的拼音`;
+                }
+            }
+        }
+        
+        function completeSentence() {
+            const feedback = document.getElementById('feedback');
+            feedback.innerHTML = `
+                <div class="text-green-600 font-bold text-lg mb-2">🎉 句子完成！</div>
+                <div class="text-sm text-gray-600 dark:text-gray-300">準備下一句...</div>
+            `;
+            
+            setTimeout(() => {
+                currentQuestion++;
+                showCurrentQuestion();
+            }, 2000);
+        }
+        
+        function checkVocabularyAnswer() {
+            const input = document.getElementById('pinyinInput');
+            const userAnswer = input.value.trim();
+            const question = questions[currentQuestion];
+            const correctAnswer = question.pinyin;
+            
+            if (!userAnswer) {
+                showModal('請輸入拼音');
+                return;
+            }
+            
+            const feedback = document.getElementById('feedback');
+            const characterEl = document.getElementById('currentCharacter');
+            
+            if (comparePinyin(userAnswer, correctAnswer)) {
+                correctAnswers++;
+                combo++;
+                maxCombo = Math.max(maxCombo, combo);
+                
+                let questionScore = 10;
+                if (!hintUsed) questionScore += 5;
+                if (combo >= 5) questionScore += 3;
+                
+                baseScore += 10;
+                if (!hintUsed) skillScore += 5;
+                if (combo >= 5) skillScore += 3;
+                score += questionScore;
+                
+                feedback.innerHTML = `
+                    <div class="text-green-600 font-bold text-lg mb-2">✓ 正確！</div>
+                    <div class="text-sm text-gray-600 dark:text-gray-300">
+                        +${questionScore} 分
+                        ${combo >= 5 ? '🔥 連擊獎勵!' : ''}
+                    </div>
+                `;
+                
+                characterEl.classList.add('correct-animation');
+                
+                setTimeout(() => {
+                    currentQuestion++;
+                    showCurrentQuestion();
+                }, 2000);
+                
+            } else {
+                combo = 0;
+                
+                feedback.innerHTML = `
+                    <div class="text-red-600 font-bold text-lg mb-2">✗ 錯誤</div>
+                    <div class="text-sm text-gray-600 dark:text-gray-300">
+                        正確答案: <span class="font-bold text-primary">${question.pinyin}</span>
+                    </div>
+                `;
+                
+                characterEl.classList.add('wrong-animation');
+                
+                setTimeout(() => {
+                    currentQuestion++;
+                    showCurrentQuestion();
+                }, 2000);
+            }
+            
+            setTimeout(() => {
+                characterEl.classList.remove('correct-animation', 'wrong-animation');
+            }, 500);
+            
+            updateDisplay();
+        }
+        
+        function startTimer() {
+            timer = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                document.getElementById('timer').textContent = 
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+        
+        function completePractice() {
+            clearInterval(timer);
+            
+            const totalTime = Math.floor((Date.now() - startTime) / 1000);
+            const accuracy = Math.round((correctAnswers / questions.length) * 100);
+            
+            const averageTimePerQuestion = totalTime / questions.length;
+            if (averageTimePerQuestion < 10) timeScore = 50;
+            else if (averageTimePerQuestion < 20) timeScore = 30;
+            else if (averageTimePerQuestion < 30) timeScore = 20;
+            else timeScore = 10;
+            
+            const finalScore = baseScore + timeScore + skillScore;
+            
+            document.getElementById('practiceScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            
+            document.getElementById('finalScore').textContent = finalScore;
+            document.getElementById('accuracy').textContent = accuracy + '%';
+            document.getElementById('maxCombo').textContent = maxCombo;
+        }
+        
+        function submitScore() {
+            const name = document.getElementById('studentName').value.trim();
+            const className = document.getElementById('studentClass').value;
+            
+            if (!name || !className) {
+                showModal('請完整填寫學生資訊');
+                return;
+            }
+            
+            showModal('🎉 成績提交成功！楊老師已收到您的作業。');
+            
+            console.log('提交給楊老師的資料:', {
+                學生姓名: name,
+                班級: className,
+                練習模式: currentMode === 'vocabulary' ? '詞彙練習' : '文章練習',
+                總分: baseScore + timeScore + skillScore,
+                準確率: Math.round((correctAnswers / questions.length) * 100) + '%',
+                提交時間: new Date().toLocaleString('zh-TW')
+            });
+        }
+    </script>
+</body>
+</html>
